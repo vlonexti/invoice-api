@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <style>
+        /* Compact margins to guarantee it fits on one page */
+        @page { size: letter; margin: 15mm 20mm; }
+
+        body {
+            font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+            color: #1e293b;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+
+        /* Utility Classes */
+        .text-right { text-align: right; }
+        .text-center { text-align: center; }
+        .muted { color: #64748b; }
+        .bold { font-weight: bold; }
+
+        /* Typography */
+        h1, h2, h3, p { margin: 0; padding: 0; }
+        .invoice-title { font-size: 36px; font-weight: 800; color: #0f172a; letter-spacing: 2px; text-transform: uppercase; }
+        .invoice-number { font-size: 16px; color: #3b82f6; font-weight: bold; margin-top: 5px; }
+        .company-name { font-size: 22px; font-weight: 800; color: #0f172a; }
+        .section-header { font-size: 11px; font-weight: 800; color: #94a3b8; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 5px; border-bottom: 2px solid #e2e8f0; padding-bottom: 5px;}
+
+        /* Layout Tables */
+        table.full-width { width: 100%; border-collapse: collapse; }
+        td { vertical-align: top; }
+
+        /* Meta Data Grid */
+        table.meta-grid { width: 100%; border-collapse: collapse; }
+        table.meta-grid td { padding: 4px 0; }
+        table.meta-grid td.label { color: #64748b; font-size: 12px; width: 50%; }
+        table.meta-grid td.value { font-weight: bold; color: #0f172a; text-align: right; width: 50%; }
+
+        /* Line Items Table */
+        table.items-table { width: 100%; border-collapse: collapse; margin-top: 30px; margin-bottom: 20px;}
+        table.items-table th {
+            background-color: #f8fafc;
+            color: #475569;
+            padding: 12px 10px;
+            font-size: 11px;
+            text-transform: uppercase;
+            border-top: 2px solid #e2e8f0;
+            border-bottom: 2px solid #e2e8f0;
+        }
+        table.items-table td { padding: 12px 10px; border-bottom: 1px solid #f1f5f9; }
+
+        /* Footer */
+        .footer { margin-top: 40px; font-size: 11px; color: #64748b; }
+    </style>
+</head>
+<body>
+
+    <table class="full-width" style="margin-bottom: 40px;">
+        <tr>
+            <td style="width: 50%; padding-top: 10px;">
+                <div class="company-name">{{ data.from_company }}</div>
+            </td>
+            <td style="width: 50%; text-align: right;">
+                <div class="invoice-title">INVOICE</div>
+                <div class="invoice-number"># {{ data.invoice_number }}</div>
+            </td>
+        </tr>
+    </table>
+
+    <table class="full-width">
+        <tr>
+            <td style="width: 50%; padding-right: 40px;">
+                <div class="section-header">Billed To</div>
+                <div class="bold" style="font-size: 16px; margin-top: 10px;">{{ data.bill_to }}</div>
+            </td>
+
+            <td style="width: 50%;">
+                <table class="meta-grid">
+                    <tr><td class="label">Date Issued</td><td class="value">{{ data.date }}</td></tr>
+                    <tr><td class="label">Payment Terms</td><td class="value">{{ data.payment_terms }}</td></tr>
+                    <tr><td class="label">Due Date</td><td class="value">{{ data.due_date }}</td></tr>
+                    <tr><td class="label">PO Number</td><td class="value">{{ data.po_number }}</td></tr>
+                </table>
+            </td>
+        </tr>
+    </table>
+
+    <table class="items-table">
+        <thead>
+            <tr>
+                <th style="text-align: left; width: 45%;">Description</th>
+                <th class="text-right" style="width: 15%;">Qty</th>
+                <th class="text-right" style="width: 20%;">Rate</th>
+                <th class="text-right" style="width: 20%;">Amount</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in data.items %}
+            <tr>
+                <td><span class="bold">{{ item.description }}</span></td>
+                <td class="text-right">{{ item.quantity }}</td>
+                <td class="text-right">${{ "{:,.2f}".format(item.rate) }}</td>
+                <td class="text-right bold">${{ "{:,.2f}".format(item.quantity * item.rate) }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <table class="full-width">
+        <tr>
+            <td style="width: 50%;"></td>
+
+            <td style="width: 50%;">
+                <table class="meta-grid" style="margin-bottom: 10px;">
+                    <tr><td class="label">Subtotal</td><td class="value">${{ "{:,.2f}".format(subtotal) }}</td></tr>
+                    <tr><td class="label">Tax ({{ data.tax_rate }}%)</td><td class="value">${{ "{:,.2f}".format(tax_amount) }}</td></tr>
+                    {% if data.discount > 0 %}
+                    <tr><td class="label">Discount</td><td class="value" style="color: #ef4444;">-${{ "{:,.2f}".format(data.discount) }}</td></tr>
+                    {% endif %}
+
+                    <tr>
+                        <td colspan="2" style="border-top: 2px solid #cbd5e1; padding-top: 10px; margin-top: 10px;"></td>
+                    </tr>
+                    <tr>
+                        <td style="font-size: 16px; font-weight: bold; color: #0f172a; vertical-align: middle; padding-top: 5px;">Total Due</td>
+                        <td style="font-size: 22px; font-weight: 900; color: #3b82f6; text-align: right; vertical-align: middle; padding-top: 5px;">${{ "{:,.2f}".format(total) }}</td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+    </table>
+
+    <div class="footer">
+        {% if data.notes %}
+        <div class="section-header" style="border: none; margin-bottom: 5px;">Notes</div>
+        <p style="margin-bottom: 20px; color: #475569;">{{ data.notes }}</p>
+        {% endif %}
+
+        {% if data.terms %}
+        <div class="section-header" style="border: none; margin-bottom: 5px;">Terms & Conditions</div>
+        <p style="color: #475569;">{{ data.terms }}</p>
+        {% endif %}
+    </div>
+
+</body>
+</html>
